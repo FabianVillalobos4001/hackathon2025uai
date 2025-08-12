@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test de Conectividad</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            max-width: 800px; 
+            margin: 50px auto; 
+            padding: 20px;
+            background: #1a1a1a;
+            color: white;
+        }
+        .test { 
+            margin: 20px 0; 
+            padding: 15px; 
+            border: 1px solid #333; 
+            border-radius: 8px;
+            background: #2a2a2a;
+        }
+        .success { border-color: #28a745; background: #1e3d1e; }
+        .error { border-color: #dc3545; background: #3d1e1e; }
+        button { 
+            padding: 10px 20px; 
+            margin: 5px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+        }
+        button:hover { background: #0056b3; }
+        textarea { 
+            width: 100%; 
+            height: 100px; 
+            margin: 10px 0;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔗 Test de Conectividad Frontend ↔ Backend</h1>
+    
+    <div id="health-test" class="test">
+        <h3>1. Health Check del Backend</h3>
+        <button onclick="testHealth()">Probar Conexión</button>
+        <div id="health-result"></div>
+    </div>
+
+    <div id="chat-test" class="test">
+        <h3>2. Test de Chat RAG</h3>
+        <div>
+            <label>Curso ID:</label>
+            <input type="text" id="course-id" value="matematicas-avanzadas" placeholder="ID del curso">
+        </div>
+        <div>
+            <label>Mensaje:</label>
+            <textarea id="chat-message" placeholder="Escribe tu mensaje de prueba...">Buscar información web complementaria sobre derivadas e integrales</textarea>
+        </div>
+        <button onclick="testChat()">Probar Chat</button>
+        <div id="chat-result"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        async function testHealth() {
+            const resultDiv = document.getElementById('health-result');
+            resultDiv.innerHTML = '⏳ Conectando...';
+            
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Conexión exitosa!</strong><br>
+                            Status: ${data.status}<br>
+                            RAG Service: ${data.rag_service ? '✅' : '❌'}<br>
+                            Document Processor: ${data.document_processor ? '✅' : '❌'}
+                        </div>
+                    `;
+                    document.getElementById('health-test').className = 'test success';
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ <strong>Error de conexión:</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+                document.getElementById('health-test').className = 'test error';
+            }
+        }
+
+        async function testChat() {
+            const resultDiv = document.getElementById('chat-result');
+            const courseId = document.getElementById('course-id').value;
+            const message = document.getElementById('chat-message').value;
+            
+            if (!courseId || !message) {
+                resultDiv.innerHTML = '<div class="error">❌ Por favor completa todos los campos</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '⏳ Enviando mensaje...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/chat/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        course_id: courseId,
+                        message: message,
+                        conversation_history: []
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Mensaje enviado exitosamente!</strong><br>
+                            <strong>Respuesta:</strong><br>
+                            ${data.response}<br><br>
+                            <strong>Fuentes:</strong> ${data.sources ? data.sources.join(', ') : 'Ninguna'}<br>
+                            <strong>Timestamp:</strong> ${data.timestamp}
+                        </div>
+                    `;
+                    document.getElementById('chat-test').className = 'test success';
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ <strong>Error enviando mensaje:</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+                document.getElementById('chat-test').className = 'test error';
+            }
+        }
+
+        // Auto-test health al cargar la página
+        window.onload = () => {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

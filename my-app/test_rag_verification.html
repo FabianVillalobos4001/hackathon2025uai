@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test RAG - Verificación de Base de Datos</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            max-width: 1000px; 
+            margin: 20px auto; 
+            padding: 20px;
+            background: #1a1a1a;
+            color: white;
+        }
+        .test { 
+            margin: 20px 0; 
+            padding: 15px; 
+            border: 1px solid #333; 
+            border-radius: 8px;
+            background: #2a2a2a;
+        }
+        .success { border-color: #28a745; background: #1e3d1e; }
+        .error { border-color: #dc3545; background: #3d1e1e; }
+        .info { border-color: #17a2b8; background: #1e3d3d; }
+        button { 
+            padding: 10px 20px; 
+            margin: 5px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+        }
+        button:hover { background: #0056b3; }
+        input[type="file"] { 
+            margin: 10px 0; 
+            padding: 5px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+        }
+        input[type="text"] { 
+            width: 300px; 
+            padding: 8px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+        }
+        pre { 
+            background: #000; 
+            padding: 10px; 
+            border-radius: 4px; 
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Test RAG - Verificación de Base de Datos</h1>
+    
+    <div class="grid">
+        <!-- Verificación del Sistema -->
+        <div>
+            <div id="storage-test" class="test">
+                <h3>📊 Información de Almacenamiento</h3>
+                <button onclick="checkStorage()">Verificar Storage</button>
+                <div id="storage-result"></div>
+            </div>
+
+            <div id="courses-test" class="test">
+                <h3>📚 Cursos en ChromaDB</h3>
+                <button onclick="checkCourses()">Listar Cursos</button>
+                <div id="courses-result"></div>
+            </div>
+
+            <div id="course-detail-test" class="test">
+                <h3>🔍 Detalle de Curso</h3>
+                <input type="text" id="course-id-input" placeholder="ID del curso" value="matematicas-avanzadas">
+                <button onclick="checkCourseDetail()">Ver Documentos</button>
+                <div id="course-detail-result"></div>
+            </div>
+        </div>
+
+        <!-- Subida de Archivos -->
+        <div>
+            <div id="upload-test" class="test">
+                <h3>📤 Subir Archivo de Prueba</h3>
+                <div>
+                    <label>Curso ID:</label><br>
+                    <input type="text" id="upload-course-id" value="test-matematicas" placeholder="ID del curso">
+                </div>
+                <div>
+                    <label>Sección:</label><br>
+                    <input type="text" id="upload-section" value="contenido" placeholder="Sección del archivo">
+                </div>
+                <div>
+                    <label>Archivo:</label><br>
+                    <input type="file" id="upload-file" accept=".pdf,.docx,.txt,.pptx">
+                </div>
+                <button onclick="uploadFile()">Subir Archivo</button>
+                <div id="upload-result"></div>
+            </div>
+
+            <div id="supported-types-test" class="test">
+                <h3>📋 Tipos de Archivo Soportados</h3>
+                <button onclick="checkSupportedTypes()">Ver Tipos</button>
+                <div id="supported-types-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Verificación de Chat -->
+    <div id="chat-test" class="test">
+        <h3>💬 Probar Chat RAG</h3>
+        <div>
+            <label>Curso ID:</label>
+            <input type="text" id="chat-course-id" value="test-matematicas" placeholder="ID del curso">
+        </div>
+        <div>
+            <label>Mensaje:</label>
+            <input type="text" id="chat-message" value="Buscar información web complementaria sobre el contenido de este curso" style="width: 500px;">
+        </div>
+        <button onclick="testChat()">Probar Chat</button>
+        <div id="chat-result"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        async function checkStorage() {
+            const resultDiv = document.getElementById('storage-result');
+            resultDiv.innerHTML = '⏳ Verificando almacenamiento...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/files/debug/storage-info`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Información de Almacenamiento:</strong><br>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    document.getElementById('storage-test').className = 'test success';
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('storage-test').className = 'test error';
+            }
+        }
+
+        async function checkCourses() {
+            const resultDiv = document.getElementById('courses-result');
+            resultDiv.innerHTML = '⏳ Verificando cursos...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/files/debug/all-courses`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Cursos encontrados:</strong><br>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    document.getElementById('courses-test').className = 'test success';
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('courses-test').className = 'test error';
+            }
+        }
+
+        async function checkCourseDetail() {
+            const resultDiv = document.getElementById('course-detail-result');
+            const courseId = document.getElementById('course-id-input').value;
+            
+            if (!courseId) {
+                resultDiv.innerHTML = '<div class="error">❌ Por favor ingresa un ID de curso</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = `⏳ Verificando curso ${courseId}...`;
+            
+            try {
+                const response = await fetch(`${API_URL}/api/files/debug/course/${courseId}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Detalles del curso ${courseId}:</strong><br>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    document.getElementById('course-detail-test').className = 'test success';
+                } else {
+                    throw new Error(await response.text());
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('course-detail-test').className = 'test error';
+            }
+        }
+
+        async function uploadFile() {
+            const resultDiv = document.getElementById('upload-result');
+            const courseId = document.getElementById('upload-course-id').value;
+            const section = document.getElementById('upload-section').value;
+            const fileInput = document.getElementById('upload-file');
+            
+            if (!courseId || !section || !fileInput.files[0]) {
+                resultDiv.innerHTML = '<div class="error">❌ Por favor completa todos los campos</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '⏳ Subiendo archivo...';
+            
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+                formData.append('course_id', courseId);
+                formData.append('section', section);
+                
+                const response = await fetch(`${API_URL}/api/files/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Archivo subido exitosamente!</strong><br>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    document.getElementById('upload-test').className = 'test success';
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('upload-test').className = 'test error';
+            }
+        }
+
+        async function checkSupportedTypes() {
+            const resultDiv = document.getElementById('supported-types-result');
+            resultDiv.innerHTML = '⏳ Verificando tipos soportados...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/files/supported-types`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="info">
+                            ℹ️ <strong>Tipos de archivo soportados:</strong><br>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                    document.getElementById('supported-types-test').className = 'test info';
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('supported-types-test').className = 'test error';
+            }
+        }
+
+        async function testChat() {
+            const resultDiv = document.getElementById('chat-result');
+            const courseId = document.getElementById('chat-course-id').value;
+            const message = document.getElementById('chat-message').value;
+            
+            if (!courseId || !message) {
+                resultDiv.innerHTML = '<div class="error">❌ Por favor completa todos los campos</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '⏳ Probando chat...';
+            
+            try {
+                const response = await fetch(`${API_URL}/api/chat/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        course_id: courseId,
+                        message: message,
+                        conversation_history: []
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Chat funcionando!</strong><br>
+                            <strong>Respuesta:</strong> ${data.response}<br>
+                            <strong>Fuentes:</strong> ${data.sources ? data.sources.join(', ') : 'Ninguna'}<br>
+                            <strong>Timestamp:</strong> ${data.timestamp}
+                        </div>
+                    `;
+                    document.getElementById('chat-test').className = 'test success';
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('chat-test').className = 'test error';
+            }
+        }
+
+        // Auto-test inicial
+        window.onload = () => {
+            checkStorage();
+            checkCourses();
+            checkSupportedTypes();
+        };
+    </script>
+</body>
+</html>

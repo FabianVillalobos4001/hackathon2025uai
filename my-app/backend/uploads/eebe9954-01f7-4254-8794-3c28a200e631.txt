@@ -1,0 +1,18 @@
+Cálculo Diferencial - Contenido del Curso
+
+Una derivada es la tasa de cambio instantánea de una función. 
+
+Las derivadas son fundamentales en el cálculo diferencial porque nos permiten:
+1. Encontrar la pendiente de una función en cualquier punto
+2. Determinar máximos y mínimos
+3. Analizar el comportamiento de funciones
+
+La integral es el proceso inverso de la derivación. Las integrales nos ayudan a:
+- Calcular áreas bajo curvas
+- Resolver problemas de acumulación
+- Encontrar funciones originales a partir de sus derivadas
+
+Ejemplo básico:
+Si f(x) = x², entonces f'(x) = 2x
+
+Este es contenido de ejemplo para probar el sistema RAG.
